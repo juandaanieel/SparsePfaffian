@@ -1,0 +1,50 @@
+[project]
+name = "python-sparse-pfaff"
+version = "0.0.1"
+description = "Minimal Python wrapper for Tacho SkewLDL Pfaffian sign"
+requires-python = ">=3.9"
+dependencies = [
+  "numpy",
+  "scipy",
+]
+
+[build-system]
+requires = ["setuptools", "pybind11", "cmake", "ninja"]
+build-backend = "setuptools.build_meta"
+
+[tool.pixi.workspace]
+name = "python-sparse-pfaff"
+channels = ["conda-forge"]
+platforms = ["osx-64", "osx-arm64", "linux-64"]
+
+[tool.pixi.dependencies]
+python = ">=3.9"
+cmake = "*"
+ninja = "*"
+pybind11 = "*"
+numpy = "*"
+scipy = "*"
+openblas = "*"
+lapack = "*"
+openmpi = "*"
+matplotlib = ">=3.10.8,<4"
+ipykernel = ">=7.2.0,<8"
+pip = ">=26.0.1,<27"
+kwant = ">=1.5.0,<2"
+pfapack = ">=0.1.1,<0.4"
+
+[tool.pixi.tasks]
+clone-gklib = "test -d third_party/GKlib || git clone https://github.com/KarypisLab/GKlib third_party/GKlib"
+build-gklib = "cmake -S third_party/GKlib -B third_party/GKlib/build -DGKLIB_BUILD_APPS=OFF -DCMAKE_INSTALL_PREFIX=$CONDA_PREFIX && cmake --build third_party/GKlib/build -j && cmake --install third_party/GKlib/build"
+
+clone-metis = "test -d third_party/METIS || git clone https://github.com/KarypisLab/METIS third_party/METIS"
+build-metis = "cd third_party/METIS && make config prefix=$CONDA_PREFIX gklib_path=$CONDA_PREFIX cc=/usr/bin/clang && make -j1 && make install"
+
+clone-parmetis = "test -d third_party/ParMETIS || git clone https://github.com/KarypisLab/ParMETIS third_party/ParMETIS"
+build-parmetis = "cd third_party/ParMETIS && make config prefix=$CONDA_PREFIX gklib_path=$CONDA_PREFIX metis_path=$CONDA_PREFIX cc=/opt/homebrew/bin/mpicc && make -j1 && make install"
+
+clone-superlu = "test -d third_party/superlu_dist || git clone https://github.com/xiaoyeli/superlu_dist.git third_party/superlu_dist"
+build-superlu = "CC=/usr/bin/clang CXX=/usr/bin/clang++ OMPI_CC=/usr/bin/clang OMPI_CXX=/usr/bin/clang++ cmake -S third_party/superlu_dist -B third_party/superlu_dist/build -DXSDK_ENABLE_Fortran=OFF -DCMAKE_C_COMPILER=/opt/homebrew/bin/mpicc -DCMAKE_CXX_COMPILER=/opt/homebrew/bin/mpicxx -DCMAKE_INSTALL_PREFIX=$CONDA_PREFIX -DTPL_PARMETIS_INCLUDE_DIRS=$CONDA_PREFIX/include -DTPL_PARMETIS_LIBRARIES=\"$CONDA_PREFIX/lib/libparmetis.a;$CONDA_PREFIX/lib/libmetis.a;$CONDA_PREFIX/lib/libGKlib.a\" && cmake --build third_party/superlu_dist/build -j && cmake --install third_party/superlu_dist/build"
+
+build-trilinos = "CC=/usr/bin/clang CXX=/usr/bin/clang++ OMPI_CC=/usr/bin/clang OMPI_CXX=/usr/bin/clang++ cmake -S ../Trilinos -B build_trilinos -DCMAKE_C_COMPILER=/opt/homebrew/bin/mpicc -DCMAKE_CXX_COMPILER=/opt/homebrew/bin/mpicxx -DTrilinos_ENABLE_ShyLU_NodeTacho=ON -DTacho_ENABLE_INT_INT=ON -DTrilinos_ENABLE_ALL_PACKAGES=OFF -DTrilinos_ENABLE_ALL_OPTIONAL_PACKAGES=OFF -DTrilinos_ENABLE_Fortran=OFF -DTPL_ENABLE_SuperLUDist=ON -DTPL_SuperLUDist_LIBRARIES=$CONDA_PREFIX/lib/libsuperlu_dist.a -DTPL_SuperLUDist_INCLUDE_DIRS=$CONDA_PREFIX/include -DTPL_ENABLE_LAPACK=ON -DTPL_ENABLE_BLAS=ON -DTPL_ENABLE_MPI=ON -DTPL_ENABLE_METIS=ON -DTPL_ENABLE_ParMETIS=ON -DTPL_METIS_INCLUDE_DIRS=$CONDA_PREFIX/include -DTPL_METIS_LIBRARIES=$CONDA_PREFIX/lib/libmetis.a -DTPL_ParMETIS_INCLUDE_DIRS=$CONDA_PREFIX/include -DTPL_ParMETIS_LIBRARIES=$CONDA_PREFIX/lib/libparmetis.a -DCMAKE_PREFIX_PATH=$CONDA_PREFIX -DCMAKE_INSTALL_PREFIX=$PWD/trilinos_install && cmake --build build_trilinos -j && cmake --install build_trilinos"
+build = "cmake -S . -B build -DTrilinos_DIR=$PWD/trilinos_install/lib/cmake/Trilinos -DPYBIND11_DIR=$CONDA_PREFIX/share/cmake/pybind11 && cmake --build build -j"
